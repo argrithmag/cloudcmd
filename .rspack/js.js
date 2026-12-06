@@ -36,7 +36,17 @@ const noParse = (a) => a.endsWith('.spec.js');
 const rules = [{
     test: /sw[\\/]sw\.js$/,
     exclude: /node_modules/,
-    loader: 'babel-loader',
+    loader: 'builtin:swc-loader',
+    options: {
+        jsc: {
+            parser: {
+                syntax: 'ecmascript',
+            },
+        },
+        env: {
+            targets: 'defaults',
+        },
+    },
 }, {
     test: /\.[mc]?js$/,
     resolve: {
@@ -163,7 +173,7 @@ export default {
     externals: [putoutExternal],
     ignoreWarnings: [{
         module: /@putout\/bundle/,
-        message: /the request of a dependency is an expression/,
+        message: /Dynamic module path|the request of a dependency is an expression/,
     }],
     optimization: {
         splitChunks,

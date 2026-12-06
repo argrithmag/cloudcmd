@@ -5,7 +5,7 @@ import {homedir} from 'node:os';
 import currify from 'currify';
 import wraptile from 'wraptile';
 import {tryToCatch} from 'try-to-catch';
-import pullout from 'pullout';
+import {pullout} from 'pullout';
 import * as ponse from 'ponse';
 import jonny from 'jonny';
 import jju from 'jju';
@@ -14,8 +14,17 @@ import {tryCatch} from 'try-catch';
 import criton from 'criton';
 import * as CloudFunc from '#common/cloudfunc';
 import exit from './exit.js';
+import {MAX_BODY_SIZE} from './limits.js';
 import rootConfig from '../json/config.json' with {
     type: 'json',
+};
+
+const isString = (a) => typeof a === 'string';
+
+const isPlainObject = (a) => a && typeof a === 'object' && !Array.isArray(a);
+
+const isValidPassword = ({password}) => {
+    return isUndefined(password) || isString(password);
 };
 
 const isUndefined = (a) => typeof a === 'undefined';
@@ -116,6 +125,8 @@ const write = (filename, config) => {
     });
 };
 
+export const _connectionHandler = _connection;
+
 function _connection(manage, socket) {
     socket.emit('config', manage('*'));
     
@@ -124,10 +135,13 @@ function _connection(manage, socket) {
     });
     
     socket.on('message', (json) => {
-        if (typeof json !== 'object')
+        if (!isPlainObject(json) || !isValidPassword(json))
             return socket.emit('err', 'Error: Wrong data type!');
         
-        traverse(cryptoPass(manage, json));
+        const [error] = tryCatch(() => traverse(cryptoPass(manage, json)));
+        
+        if (error)
+            return emit(socket, 'err', error);
         
         const send = () => {
             const data = CloudFunc.formatMsg('config', key(json));
@@ -210,7 +224,10 @@ async function patch(manage, request, response) {
 }
 
 async function patchConfig(manage, {name, request, response, cache}) {
-    const str = await pullout(request);
+    const str = await pullout(request, 'string', {
+        limit: MAX_BODY_SIZE,
+    });
+    
     const json = jonny.parse(str);
     
     traverse(cryptoPass(manage, json));

@@ -3,16 +3,17 @@ import _fs from 'node:fs';
 import process from 'node:process';
 import jaguar from 'jaguar';
 import {onezip} from 'onezip';
-import inly from 'inly';
+import {inly} from 'inly';
 import wraptile from 'wraptile';
 import currify from 'currify';
-import pullout from 'pullout';
+import {pullout} from 'pullout';
 import json from 'jonny';
 import * as ponse from 'ponse';
 import {copymitter} from 'copymitter';
 import {moveFiles as _moveFiles} from '@cloudcmd/move-files';
 import {tryCatch} from 'try-catch';
 import * as CloudFunc from '#common/cloudfunc';
+import {MAX_BODY_SIZE} from '../limits.js';
 import root from '../root.js';
 import markdown from '../markdown/index.js';
 import info from './info.js';
@@ -102,7 +103,9 @@ function sendData(params, {fs, config, moveFiles}, callback) {
         return onGET(params, config, callback);
     
     if (method === 'PUT')
-        return pullout(p.request)
+        return pullout(p.request, 'string', {
+            limit: MAX_BODY_SIZE,
+        })
             .then((body) => {
                 onPUT({
                     name: p.name,
